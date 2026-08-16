@@ -1,0 +1,6 @@
+@vidpixar.api_HostAddress = http://localhost:5239
+
+GET {{vidpixar.api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

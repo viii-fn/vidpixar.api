@@ -1,14 +1,11 @@
-using VidPixar.Api.Data;
-using Microsoft.EntityFrameworkCore;
-
 using VidPixar.Api.Data;              // Imports the namespace where AppDbContext lives (Data/ folder),
                                         // so this file can reference the class by name.
-using Microsoft.EntityFrameworkCore;   // Imports the namespace containing AddDbContext, used below.var builder = WebApplication.CreateBuilder(args);
+using Microsoft.EntityFrameworkCore;   // Imports the namespace containing AddDbContext, used below.
+
+var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 
 // Registers AppDbContext into the dependency injection (DI) container.
 // This is what lets a controller later just ASK for an AppDbContext in its
@@ -28,6 +25,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         // where the value comes from.
     ));
 
+// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -39,9 +37,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();

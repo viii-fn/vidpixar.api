@@ -76,6 +76,14 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
+// Reads the incoming request's JWT (if present) and establishes WHO
+// the user is. Must run before UseAuthorization, since you can't check
+// permissions for an identity that hasn't been established yet.
+
+// app.UseAuthorization();
+// Already in your file from the template — just confirm it comes
+// AFTER UseAuthentication now, not before.
 app.UseAuthorization();
 app.MapControllers();
 app.Run();

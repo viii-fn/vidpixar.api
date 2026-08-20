@@ -25,6 +25,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         // where the value comes from.
     ));
 
+builder.Services.AddScoped<TokenService>();
+// AddScoped: tells the DI container HOW LONG an instance of TokenService
+// should live. "Scoped" means one instance per incoming HTTP request —
+// created fresh for each request, then discarded. (Compare to
+// AddSingleton = one instance for the whole app's lifetime, or
+// AddTransient = a new instance every single time it's asked for.)
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 

@@ -2,6 +2,9 @@ using VidPixar.Api.Data;              // Imports the namespace where AppDbContex
                                         // so this file can reference the class by name.
 using VidPixar.Api.Services;
 using Microsoft.EntityFrameworkCore;   // Imports the namespace containing AddDbContext, used below.
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +28,34 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         // your user secrets file. Since we only set it via user secrets, that's
         // where the value comes from.
     ));
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    // Tells the app: "by default, use JWT bearer tokens as the way
+    // requests prove who they are."
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            // Checks the token's signature was actually produced using
+            // OUR signing key — this is what prevents someone from
+            // forging their own fake token.
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)
+            ),
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            // Both set false for now — these add extra checks (which
+            // service issued it, which service it's intended for) that
+            // matter more once you have multiple services talking to
+            // each other. Fine to skip for a single-API project.
+        };
+    });
+
+builder.Services.AddAuthorization();
+// Registers the authorization SYSTEM (the thing that reads [Authorize]
+// attributes and decides yes/no). Different from AddAuthentication above:
+// authentication = "who are you", authorization = "are you allowed to do this."
 
 builder.Services.AddScoped<TokenService>();
 // AddScoped: tells the DI container HOW LONG an instance of TokenService

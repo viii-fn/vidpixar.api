@@ -1,5 +1,6 @@
 using VidPixar.Api.Data;              // Imports the namespace where AppDbContext lives (Data/ folder),
                                         // so this file can reference the class by name.
+using VidPixar.Api.Services;
 using Microsoft.EntityFrameworkCore;   // Imports the namespace containing AddDbContext, used below.
 
 var builder = WebApplication.CreateBuilder(args);

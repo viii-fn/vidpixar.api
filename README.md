@@ -19,3 +19,7 @@
 ```bash
 dotnet user-secrets set "Jwt:Key" "a-random-string-at-least-32-characters-long-change-this"
 ```
+// This is the secret key used to CREATE and VERIFY tokens. Anyone who
+// has this key could forge a valid login token for any user, which is
+// why it lives in user-secrets, not appsettings.json — same reasoning
+// as the DB password.

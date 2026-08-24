@@ -16,14 +16,15 @@ builder.Services.AddControllers();
 // constructor and receive a working, already-connected instance automatically —
 // you'll never manually write "new AppDbContext(...)" anywhere.
 
-builder.Services.AddControllers();
-
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173")
+            .WithOrigins(
+                "http://localhost:5173",
+                "https://vidpixar.vercel.app"
+            )
             .AllowAnyHeader()
             .AllowAnyMethod();
     });

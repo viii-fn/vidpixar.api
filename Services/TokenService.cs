@@ -25,11 +25,12 @@ public class TokenService
         // Claims: statements ABOUT the user, embedded directly inside the
         // token itself. Once issued, anyone holding the token can read
         // these claims without needing to ask the database again.
+        
         var claims = new List<Claim>
         {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),  // "who is this"
-            new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Role, user.Role)                      // "what can they do"
+            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),   // "sub" = subject = who this token is about
+            new Claim(JwtRegisteredClaimNames.Email, user.Email),
+            new Claim("role", user.Role)                                    // no standard registered name for role — a plain custom claim is fine
         };
 
         // Turns the plain-text signing key (from user-secrets) into the

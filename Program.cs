@@ -90,6 +90,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("Frontend");
 app.UseAuthentication();
 // Reads the incoming request's JWT (if present) and establishes WHO
 // the user is. Must run before UseAuthorization, since you can't check

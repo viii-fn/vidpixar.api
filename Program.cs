@@ -15,6 +15,20 @@ builder.Services.AddControllers();
 // This is what lets a controller later just ASK for an AppDbContext in its
 // constructor and receive a working, already-connected instance automatically —
 // you'll never manually write "new AppDbContext(...)" anywhere.
+
+builder.Services.AddControllers();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     // "options =>" is a lambda — a small inline function. It receives a
     // configuration object (options) and sets it up before AddDbContext finishes.

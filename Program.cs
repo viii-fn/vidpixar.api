@@ -23,7 +23,7 @@ builder.Services.AddCors(options =>
         policy
             .WithOrigins(
                 "http://localhost:5173",
-                "https://vidpixar.pxxl.click"
+                "https://vidpixar.pxxl.click",
                 "https://vidpixar.vercel.app"
             )
             .AllowAnyHeader()

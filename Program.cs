@@ -24,6 +24,7 @@ builder.Services.AddCors(options =>
             .WithOrigins(
                 "http://localhost:5173",
                 "https://vidpixar.pxxl.click"
+                "https://vidpixar.vercel.app"
             )
             .AllowAnyHeader()
             .AllowAnyMethod();

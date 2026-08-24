@@ -1,22 +1,27 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+
 WORKDIR /src
 
 COPY ["vidpixar.api.csproj", "./"]
+
 RUN dotnet restore "vidpixar.api.csproj"
 
 COPY . .
+
 RUN dotnet publish "vidpixar.api.csproj" \
     -c Release \
-        -o /app/publish \
-            /p:UseAppHost=false
+    -o /app/publish \
+    /p:UseAppHost=false
 
-            FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
-            WORKDIR /app
 
-            COPY --from=build /app/publish .
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 
-            ENV ASPNETCORE_URLS=http://+:8080
+WORKDIR /app
 
-            EXPOSE 8080
+COPY --from=build /app/publish .
 
-            ENTRYPOINT ["dotnet", "vidpixar.api.dll"]
+ENV ASPNETCORE_URLS=http://+:8080
+
+EXPOSE 8080
+
+ENTRYPOINT ["dotnet", "vidpixar.api.dll"]

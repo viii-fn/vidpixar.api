@@ -31,6 +31,7 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddHttpClient<GeoLocationService>();
 builder.Services.AddDbContext<AppDbContext>(options =>
     // "options =>" is a lambda — a small inline function. It receives a
     // configuration object (options) and sets it up before AddDbContext finishes.

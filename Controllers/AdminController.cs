@@ -7,10 +7,7 @@ namespace VidPixar.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")] // blocks this ENTIRE controller unless the
-                               // JWT's role claim is exactly "Admin" —
-                               // set that manually on your own row in
-                               // Supabase's Table Editor before testing
+[Authorize(Roles = "Admin")]
 public class AdminController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -32,10 +29,6 @@ public class AdminController : ControllerBase
                 u.Country,
                 u.CreatedAt,
                 u.LastSeenAt,
-                // Computed here rather than stored — "online" is a
-                // moving target (true one minute, false the next), so
-                // it should always be derived fresh, never saved as a
-                // fact in the database.
                 IsOnline = u.LastSeenAt.HasValue &&
                            u.LastSeenAt.Value > DateTime.UtcNow.AddMinutes(-2)
             })
@@ -47,16 +40,10 @@ public class AdminController : ControllerBase
     [HttpGet("stats")]
     public async Task<IActionResult> GetStats()
     {
-        // Pulling just the two columns we need into memory (not the
-        // whole User row) keeps this cheap even as signups grow.
         var signupDates = await _context.Users
             .Select(u => u.CreatedAt)
             .ToListAsync();
 
-        // GroupBy on a raw DateTime.Date often doesn't translate cleanly
-        // to SQL in EF Core — grouping in plain C#/LINQ-to-Objects after
-        // fetching avoids that entirely, and at coming-soon-page scale
-        // this list is small enough that it costs nothing.
         var signupsPerDay = signupDates
             .GroupBy(d => d.Date)
             .OrderBy(g => g.Key)

@@ -81,7 +81,7 @@ public class AuthController : ControllerBase
         // the proxy's IP instead of the real visitor — if country data looks
         // wrong for everyone, check the X-Forwarded-For header instead.
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "";
-        newUser.Country = await _geoService.GetCountryAsync(ipAddress);
+        user.Country = await _geoService.GetCountryAsync(ipAddress);
 
         await _context.SaveChangesAsync();
         // THIS is the line that actually sends an INSERT statement to

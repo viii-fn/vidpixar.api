@@ -33,7 +33,7 @@ public class AuthController : ControllerBase
         // (AddDbContext and AddScoped<TokenService> respectively).
         _context = context;
         _tokenService = tokenService;
-        _geoService = geoService
+        _geoService = geoService;
     }
 
     [HttpPost("register")]

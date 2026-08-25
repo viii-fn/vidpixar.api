@@ -21,17 +21,19 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly TokenService _tokenService;
+    private readonly GeoLocationService _geoService;
     // "private readonly" fields: set once (in the constructor) and never
     // reassigned afterward. This is the standard pattern for anything
     // handed to you via dependency injection.
 
-    public AuthController(AppDbContext context, TokenService tokenService)
+    public AuthController(AppDbContext context, TokenService tokenService, GeoLocationService geoService)
     {
         // Nothing manual happens here — the DI container automatically
         // supplies both of these because we registered them in Program.cs
         // (AddDbContext and AddScoped<TokenService> respectively).
         _context = context;
         _tokenService = tokenService;
+        _geoService = geoService
     }
 
     [HttpPost("register")]
@@ -73,6 +75,13 @@ public class AuthController : ControllerBase
         _context.Users.Add(user);
         // Add() stages the new user in EF Core's "change tracker" — it does
         // NOT hit the database yet. Nothing is saved until SaveChangesAsync.
+
+        // HttpContext.Connection.RemoteIpAddress is the actual caller's IP as
+        // seen by the server. Behind Railway's proxy this can sometimes show
+        // the proxy's IP instead of the real visitor — if country data looks
+        // wrong for everyone, check the X-Forwarded-For header instead.
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "";
+        newUser.Country = await _geoService.GetCountryAsync(ipAddress);
 
         await _context.SaveChangesAsync();
         // THIS is the line that actually sends an INSERT statement to

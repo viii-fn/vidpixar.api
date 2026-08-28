@@ -1,22 +1,70 @@
-using Microsoft.EntityFrameworkCore;  // Gives access to DbContext, DbSet, etc.
-using VidPixar.Api.Models;            // Gives access to the User class.
+using Microsoft.EntityFrameworkCore;
+using VidPixar.Api.Models;
 
 namespace VidPixar.Api.Data;
 
-// Inherits from DbContext (EF Core's base class representing a session/
-// connection to the database). Inheriting means we get all of DbContext's
-// built-in behavior for free — we're extending it, not writing it from scratch.
 public class AppDbContext : DbContext
 {
-    // Constructor: whatever creates an AppDbContext must pass in "options"
-    // (holding the connection string). ": base(options)" forwards that up
-    // to the parent DbContext class so it knows how to actually connect.
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : base(options)
     {
     }
 
-    // THE key line: tells EF Core "there's a table called Users, and each
-    // row maps to a User object." This is what makes _context.Users.Add(...)
-    // possible later, instead of writing raw SQL by hand.
     public DbSet<User> Users { get; set; }
+
+    public DbSet<Profile> Profiles { get; set; }
+
+    public DbSet<ProfileLink> ProfileLinks { get; set; }
+
+    public DbSet<PortfolioItem> PortfolioItems { get; set; }
+
+    public DbSet<ProfileView> ProfileViews { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // User → Profile (one-to-one)
+        modelBuilder.Entity<Profile>()
+            .HasOne(p => p.User)
+            .WithOne()
+            .HasForeignKey<Profile>(p => p.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Profile>()
+            .HasIndex(p => p.UserId)
+            .IsUnique();
+
+        modelBuilder.Entity<Profile>()
+            .HasIndex(p => p.Username)
+            .IsUnique();
+
+        // Profile → Links (one-to-many)
+        modelBuilder.Entity<ProfileLink>()
+            .HasOne(l => l.Profile)
+            .WithMany(p => p.Links)
+            .HasForeignKey(l => l.ProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // User → Portfolio (one-to-many)
+        modelBuilder.Entity<PortfolioItem>()
+            .HasOne(p => p.User)
+            .WithMany()
+            .HasForeignKey(p => p.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Profile owner → Profile views
+        modelBuilder.Entity<ProfileView>()
+            .HasOne(v => v.ProfileUser)
+            .WithMany()
+            .HasForeignKey(v => v.ProfileUserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Viewer → Profile views
+        modelBuilder.Entity<ProfileView>()
+            .HasOne(v => v.ViewerUser)
+            .WithMany()
+            .HasForeignKey(v => v.ViewerUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
 }

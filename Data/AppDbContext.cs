@@ -12,8 +12,6 @@ public class AppDbContext : DbContext
 
     public DbSet<User> Users { get; set; }
 
-    public DbSet<Profile> Profiles { get; set; }
-
     public DbSet<ProfileLink> ProfileLinks { get; set; }
 
     public DbSet<PortfolioItem> PortfolioItems { get; set; }

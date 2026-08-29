@@ -11,54 +11,45 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<User> Users { get; set; }
-
     public DbSet<ProfileLink> ProfileLinks { get; set; }
-
     public DbSet<PortfolioItem> PortfolioItems { get; set; }
-
     public DbSet<ProfileView> ProfileViews { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        // User → Profile (one-to-one)
-        modelBuilder.Entity<Profile>()
-            .HasOne(p => p.User)
-            .WithOne()
-            .HasForeignKey<Profile>(p => p.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<Profile>()
-            .HasIndex(p => p.UserId)
+        // Username uniqueness — moved from Profile onto User directly.
+        // Postgres treats multiple NULLs as distinct (not equal to each
+        // other) in a unique index, so this doesn't block two users who
+        // both haven't picked a username yet.
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Username)
             .IsUnique();
 
-        modelBuilder.Entity<Profile>()
-            .HasIndex(p => p.Username)
-            .IsUnique();
-
-        // Profile → Links (one-to-many)
+        // User → Links (one-to-many). Was Profile → Links before.
         modelBuilder.Entity<ProfileLink>()
-            .HasOne(l => l.Profile)
-            .WithMany(p => p.Links)
-            .HasForeignKey(l => l.ProfileId)
+            .HasOne(l => l.User)
+            .WithMany(u => u.Links)
+            .HasForeignKey(l => l.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // User → Portfolio (one-to-many)
+        // User → Portfolio (one-to-many). Same shape as before, just now
+        // explicitly wired to the User.PortfolioItems collection instead
+        // of an empty WithMany() with no navigation back.
         modelBuilder.Entity<PortfolioItem>()
             .HasOne(p => p.User)
-            .WithMany()
+            .WithMany(u => u.PortfolioItems)
             .HasForeignKey(p => p.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Profile owner → Profile views
+        // Untouched — ProfileView was already pointing at User, not Profile.
         modelBuilder.Entity<ProfileView>()
             .HasOne(v => v.ProfileUser)
             .WithMany()
             .HasForeignKey(v => v.ProfileUserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Viewer → Profile views
         modelBuilder.Entity<ProfileView>()
             .HasOne(v => v.ViewerUser)
             .WithMany()

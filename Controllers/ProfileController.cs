@@ -19,29 +19,28 @@ public class ProfileController : ControllerBase
         _context = context;
     }
 
-    // GET: /api/profile/me
     [Authorize]
     [HttpGet("me")]
     public async Task<ActionResult<ProfileDto>> GetMyProfile()
     {
         var userId = GetUserId();
 
-        var profile = await _context.Profiles
-            .Include(p => p.Links)
-            .Include(p => p.PortfolioItems)
-            .FirstOrDefaultAsync(p => p.UserId == userId);
+        // No more "profile not found" branch — the User row is guaranteed
+        // to exist for anyone holding a valid token, since it's the same
+        // row that was created at registration.
+        var user = await _context.Users
+            .Include(u => u.Links)
+            .Include(u => u.PortfolioItems)
+            .FirstOrDefaultAsync(u => u.Id == userId);
 
-        if (profile == null)
-            return NotFound(new { message = "Profile not found." });
+        if (user == null) return NotFound(); // only possible if the account was deleted mid-session
 
-        return Ok(ToDto(profile));
+        return Ok(ToDto(user));
     }
 
-    // PUT: /api/profile/me
     [Authorize]
     [HttpPut("me")]
-    public async Task<ActionResult<ProfileDto>> UpdateMyProfile(
-        UpdateProfileDto dto)
+    public async Task<ActionResult<ProfileDto>> UpdateMyProfile(UpdateProfileDto dto)
     {
         var userId = GetUserId();
 
@@ -51,76 +50,48 @@ public class ProfileController : ControllerBase
         var username = dto.Username.Trim();
 
         if (username.Length < 3 || username.Length > 30)
-            return BadRequest(new
-            {
-                message = "Username must be between 3 and 30 characters."
-            });
+            return BadRequest(new { message = "Username must be between 3 and 30 characters." });
 
-        var usernameTaken = await _context.Profiles
-            .AnyAsync(p =>
-                p.Username == username &&
-                p.UserId != userId);
+        var usernameTaken = await _context.Users
+            .AnyAsync(u => u.Username == username && u.Id != userId);
 
         if (usernameTaken)
-            return Conflict(new
-            {
-                message = "That username is already taken."
-            });
+            return Conflict(new { message = "That username is already taken." });
 
-        var profile = await _context.Profiles
-            .Include(p => p.Links)
-            .Include(p => p.PortfolioItems)
-            .FirstOrDefaultAsync(p => p.UserId == userId);
+        var user = await _context.Users
+            .Include(u => u.Links)
+            .Include(u => u.PortfolioItems)
+            .FirstOrDefaultAsync(u => u.Id == userId);
 
-        if (profile == null)
-            return NotFound(new { message = "Profile not found." });
+        if (user == null) return NotFound();
 
-        profile.Username = username;
-        profile.Bio = dto.Bio?.Trim();
-        profile.ProfileImageUrl = dto.ProfileImageUrl?.Trim();
-        profile.UpdatedAt = DateTime.UtcNow;
+        user.Username = username;
+        user.Bio = dto.Bio?.Trim();
+        user.ProfileImageUrl = dto.ProfileImageUrl?.Trim();
+        user.ProfileUpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
 
-        return Ok(ToDto(profile));
+        return Ok(ToDto(user));
     }
 
-    // POST: /api/profile/me/links
     [Authorize]
     [HttpPost("me/links")]
-    public async Task<ActionResult<ProfileLinkDto>> AddLink(
-        AddProfileLinkDto dto)
+    public async Task<ActionResult<ProfileLinkDto>> AddLink(AddProfileLinkDto dto)
     {
         var userId = GetUserId();
 
-        if (string.IsNullOrWhiteSpace(dto.Label) ||
-            string.IsNullOrWhiteSpace(dto.Url))
-        {
-            return BadRequest(new
-            {
-                message = "Label and URL are required."
-            });
-        }
+        if (string.IsNullOrWhiteSpace(dto.Label) || string.IsNullOrWhiteSpace(dto.Url))
+            return BadRequest(new { message = "Label and URL are required." });
 
         if (!Uri.TryCreate(dto.Url, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttp &&
-             uri.Scheme != Uri.UriSchemeHttps))
-        {
-            return BadRequest(new
-            {
-                message = "Please provide a valid HTTP or HTTPS URL."
-            });
-        }
-
-        var profile = await _context.Profiles
-            .FirstOrDefaultAsync(p => p.UserId == userId);
-
-        if (profile == null)
-            return NotFound(new { message = "Profile not found." });
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            return BadRequest(new { message = "Please provide a valid HTTP or HTTPS URL." });
 
         var link = new ProfileLink
         {
-            ProfileId = profile.Id,
+            UserId = userId, // was ProfileId — no lookup needed first, since
+                              // the user's own ID from the JWT IS the FK now
             Label = dto.Label.Trim(),
             Url = dto.Url.Trim(),
             SortOrder = dto.SortOrder
@@ -129,29 +100,21 @@ public class ProfileController : ControllerBase
         _context.ProfileLinks.Add(link);
         await _context.SaveChangesAsync();
 
-        return Ok(new ProfileLinkDto
-        {
-            Label = link.Label,
-            Url = link.Url,
-            SortOrder = link.SortOrder
-        });
+        return Ok(new ProfileLinkDto { Label = link.Label, Url = link.Url, SortOrder = link.SortOrder });
     }
 
-    // DELETE: /api/profile/me/links/{id}
     [Authorize]
     [HttpDelete("me/links/{id:guid}")]
     public async Task<IActionResult> DeleteLink(Guid id)
     {
         var userId = GetUserId();
 
+        // Ownership check simplified: no more joining through Profile —
+        // just compare the link's own UserId directly.
         var link = await _context.ProfileLinks
-            .Include(l => l.Profile)
-            .FirstOrDefaultAsync(l =>
-                l.Id == id &&
-                l.Profile.UserId == userId);
+            .FirstOrDefaultAsync(l => l.Id == id && l.UserId == userId);
 
-        if (link == null)
-            return NotFound(new { message = "Link not found." });
+        if (link == null) return NotFound(new { message = "Link not found." });
 
         _context.ProfileLinks.Remove(link);
         await _context.SaveChangesAsync();
@@ -159,35 +122,18 @@ public class ProfileController : ControllerBase
         return NoContent();
     }
 
-    // POST: /api/profile/me/portfolio
     [Authorize]
     [HttpPost("me/portfolio")]
-    public async Task<ActionResult<PortfolioItemDto>> AddPortfolioItem(
-        AddPortfolioItemDto dto)
+    public async Task<ActionResult<PortfolioItemDto>> AddPortfolioItem(AddPortfolioItemDto dto)
     {
         var userId = GetUserId();
 
         if (string.IsNullOrWhiteSpace(dto.MediaUrl))
-            return BadRequest(new
-            {
-                message = "Media URL is required."
-            });
+            return BadRequest(new { message = "Media URL is required." });
 
         if (!Uri.TryCreate(dto.MediaUrl, UriKind.Absolute, out var mediaUri) ||
-            (mediaUri.Scheme != Uri.UriSchemeHttp &&
-             mediaUri.Scheme != Uri.UriSchemeHttps))
-        {
-            return BadRequest(new
-            {
-                message = "Please provide a valid media URL."
-            });
-        }
-
-        var profileExists = await _context.Profiles
-            .AnyAsync(p => p.UserId == userId);
-
-        if (!profileExists)
-            return NotFound(new { message = "Profile not found." });
+            (mediaUri.Scheme != Uri.UriSchemeHttp && mediaUri.Scheme != Uri.UriSchemeHttps))
+            return BadRequest(new { message = "Please provide a valid media URL." });
 
         var item = new PortfolioItem
         {
@@ -212,7 +158,6 @@ public class ProfileController : ControllerBase
         });
     }
 
-    // DELETE: /api/profile/me/portfolio/{id}
     [Authorize]
     [HttpDelete("me/portfolio/{id:guid}")]
     public async Task<IActionResult> DeletePortfolioItem(Guid id)
@@ -220,15 +165,9 @@ public class ProfileController : ControllerBase
         var userId = GetUserId();
 
         var item = await _context.PortfolioItems
-            .FirstOrDefaultAsync(p =>
-                p.Id == id &&
-                p.UserId == userId);
+            .FirstOrDefaultAsync(p => p.Id == id && p.UserId == userId);
 
-        if (item == null)
-            return NotFound(new
-            {
-                message = "Portfolio item not found."
-            });
+        if (item == null) return NotFound(new { message = "Portfolio item not found." });
 
         _context.PortfolioItems.Remove(item);
         await _context.SaveChangesAsync();
@@ -236,24 +175,25 @@ public class ProfileController : ControllerBase
         return NoContent();
     }
 
-    // GET: /api/profile/{username}
     [HttpGet("{username}")]
-    public async Task<ActionResult<ProfileDto>> GetPublicProfile(
-        string username)
+    public async Task<ActionResult<ProfileDto>> GetPublicProfile(string username)
     {
-        var profile = await _context.Profiles
-            .Include(p => p.Links)
-            .Include(p => p.PortfolioItems)
-            .FirstOrDefaultAsync(p => p.Username == username);
+        var user = await _context.Users
+            .Include(u => u.Links)
+            .Include(u => u.PortfolioItems)
+            .FirstOrDefaultAsync(u => u.Username == username);
 
-        if (profile == null)
-            return NotFound(new { message = "Profile not found." });
+        if (user == null) return NotFound(new { message = "Profile not found." });
 
-        return Ok(ToDto(profile));
+        return Ok(ToDto(user));
     }
 
     private Guid GetUserId()
     {
+        // Kept both fallbacks exactly as GPT had them — harmless
+        // belt-and-suspenders even though our TokenService only ever
+        // issues the short "sub" claim, not the ClaimTypes.NameIdentifier
+        // long-form URI.
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
                      ?? User.FindFirstValue("sub");
 
@@ -263,26 +203,17 @@ public class ProfileController : ControllerBase
         return id;
     }
 
-    private static ProfileDto ToDto(Profile profile)
+    private static ProfileDto ToDto(User user)
     {
         return new ProfileDto
         {
-            Username = profile.Username,
-            Bio = profile.Bio,
-            ProfileImageUrl = profile.ProfileImageUrl,
-
-            Links = profile.Links
-                .OrderBy(l => l.SortOrder)
-                .Select(l => new ProfileLinkDto
-                {
-                    Label = l.Label,
-                    Url = l.Url,
-                    SortOrder = l.SortOrder
-                })
+            Username = user.Username ?? string.Empty,
+            Bio = user.Bio,
+            ProfileImageUrl = user.ProfileImageUrl,
+            Links = user.Links.OrderBy(l => l.SortOrder)
+                .Select(l => new ProfileLinkDto { Label = l.Label, Url = l.Url, SortOrder = l.SortOrder })
                 .ToList(),
-
-            PortfolioItems = profile.PortfolioItems
-                .OrderBy(p => p.SortOrder)
+            PortfolioItems = user.PortfolioItems.OrderBy(p => p.SortOrder)
                 .Select(p => new PortfolioItemDto
                 {
                     MediaUrl = p.MediaUrl,

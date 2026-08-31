@@ -8,8 +8,8 @@ public class RegisterDto
 {
     public string Email { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;  // plain text, ONLY at this stage —
-                                                             // it gets hashed immediately in the controller
-                                                             // and never stored or logged as-is.
+    // it gets hashed immediately in the controller
+    // and never stored or logged as-is.
     public string DisplayName { get; set; } = string.Empty;
     public string Role { get; set; } = "Client";
 }
@@ -26,4 +26,10 @@ public class AuthResponseDto
     public string Email { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
+}
+
+public class ChangePasswordDto
+{
+    public string CurrentPassword { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
 }

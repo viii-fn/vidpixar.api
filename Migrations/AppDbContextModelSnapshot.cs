@@ -38,9 +38,6 @@ namespace vidpixar.api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<Guid?>("ProfileId")
-                        .HasColumnType("uuid");
-
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
@@ -58,47 +55,9 @@ namespace vidpixar.api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProfileId");
-
                     b.HasIndex("UserId");
 
                     b.ToTable("PortfolioItems");
-                });
-
-            modelBuilder.Entity("VidPixar.Api.Models.Profile", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Bio")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ProfileImageUrl")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
-                    b.HasIndex("Username")
-                        .IsUnique();
-
-                    b.ToTable("Profiles");
                 });
 
             modelBuilder.Entity("VidPixar.Api.Models.ProfileLink", b =>
@@ -111,9 +70,6 @@ namespace vidpixar.api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<Guid>("ProfileId")
-                        .HasColumnType("uuid");
-
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
@@ -121,9 +77,12 @@ namespace vidpixar.api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("ProfileId");
+                    b.HasIndex("UserId");
 
                     b.ToTable("ProfileLinks");
                 });
@@ -158,6 +117,9 @@ namespace vidpixar.api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Bio")
+                        .HasColumnType("text");
+
                     b.Property<string>("Country")
                         .HasColumnType("text");
 
@@ -179,35 +141,32 @@ namespace vidpixar.api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("ProfileImageUrl")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ProfileUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Username")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Username")
+                        .IsUnique();
 
                     b.ToTable("Users");
                 });
 
             modelBuilder.Entity("VidPixar.Api.Models.PortfolioItem", b =>
                 {
-                    b.HasOne("VidPixar.Api.Models.Profile", null)
+                    b.HasOne("VidPixar.Api.Models.User", "User")
                         .WithMany("PortfolioItems")
-                        .HasForeignKey("ProfileId");
-
-                    b.HasOne("VidPixar.Api.Models.User", "User")
-                        .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("VidPixar.Api.Models.Profile", b =>
-                {
-                    b.HasOne("VidPixar.Api.Models.User", "User")
-                        .WithOne()
-                        .HasForeignKey("VidPixar.Api.Models.Profile", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -216,13 +175,13 @@ namespace vidpixar.api.Migrations
 
             modelBuilder.Entity("VidPixar.Api.Models.ProfileLink", b =>
                 {
-                    b.HasOne("VidPixar.Api.Models.Profile", "Profile")
+                    b.HasOne("VidPixar.Api.Models.User", "User")
                         .WithMany("Links")
-                        .HasForeignKey("ProfileId")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Profile");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("VidPixar.Api.Models.ProfileView", b =>
@@ -243,7 +202,7 @@ namespace vidpixar.api.Migrations
                     b.Navigation("ViewerUser");
                 });
 
-            modelBuilder.Entity("VidPixar.Api.Models.Profile", b =>
+            modelBuilder.Entity("VidPixar.Api.Models.User", b =>
                 {
                     b.Navigation("Links");
 

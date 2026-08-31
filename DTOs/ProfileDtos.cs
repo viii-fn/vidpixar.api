@@ -13,6 +13,7 @@ public class ProfileDto
 public class UpdateProfileDto
 {
     public string Username { get; set; } = string.Empty;
+    public string? DisplayName { get; set; } // new
     public string? Bio { get; set; }
     public string? ProfileImageUrl { get; set; }
 }

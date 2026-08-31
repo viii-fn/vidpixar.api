@@ -66,6 +66,7 @@ public class ProfileController : ControllerBase
         if (user == null) return NotFound();
 
         user.Username = username;
+        user.DisplayName = string.IsNullOrWhiteSpace(dto.DisplayName) ? user.DisplayName : dto.DisplayName.Trim(); // new
         user.Bio = dto.Bio?.Trim();
         user.ProfileImageUrl = dto.ProfileImageUrl?.Trim();
         user.ProfileUpdatedAt = DateTime.UtcNow;

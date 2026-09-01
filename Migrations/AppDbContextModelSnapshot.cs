@@ -60,6 +60,60 @@ namespace vidpixar.api.Migrations
                     b.ToTable("PortfolioItems");
                 });
 
+            modelBuilder.Entity("VidPixar.Api.Models.Post", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Caption")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("VideoLink")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.ToTable("Posts");
+                });
+
+            modelBuilder.Entity("VidPixar.Api.Models.PostLike", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("PostId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("PostLikes");
+                });
+
             modelBuilder.Entity("VidPixar.Api.Models.ProfileLink", b =>
                 {
                     b.Property<Guid>("Id")
@@ -173,6 +227,36 @@ namespace vidpixar.api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("VidPixar.Api.Models.Post", b =>
+                {
+                    b.HasOne("VidPixar.Api.Models.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+                });
+
+            modelBuilder.Entity("VidPixar.Api.Models.PostLike", b =>
+                {
+                    b.HasOne("VidPixar.Api.Models.Post", "Post")
+                        .WithMany("Likes")
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VidPixar.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Post");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("VidPixar.Api.Models.ProfileLink", b =>
                 {
                     b.HasOne("VidPixar.Api.Models.User", "User")
@@ -200,6 +284,11 @@ namespace vidpixar.api.Migrations
                     b.Navigation("ProfileUser");
 
                     b.Navigation("ViewerUser");
+                });
+
+            modelBuilder.Entity("VidPixar.Api.Models.Post", b =>
+                {
+                    b.Navigation("Likes");
                 });
 
             modelBuilder.Entity("VidPixar.Api.Models.User", b =>

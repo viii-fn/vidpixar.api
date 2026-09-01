@@ -14,6 +14,8 @@ public class AppDbContext : DbContext
     public DbSet<ProfileLink> ProfileLinks { get; set; }
     public DbSet<PortfolioItem> PortfolioItems { get; set; }
     public DbSet<ProfileView> ProfileViews { get; set; }
+    public DbSet<Post> Posts { get; set; }
+    public DbSet<PostLike> PostLikes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

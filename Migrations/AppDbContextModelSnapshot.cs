@@ -22,6 +22,34 @@ namespace vidpixar.api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("VidPixar.Api.Models.Comment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Comments");
+                });
+
             modelBuilder.Entity("VidPixar.Api.Models.PortfolioItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -216,6 +244,25 @@ namespace vidpixar.api.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("VidPixar.Api.Models.Comment", b =>
+                {
+                    b.HasOne("VidPixar.Api.Models.Post", "Post")
+                        .WithMany("Comments")
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VidPixar.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Post");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("VidPixar.Api.Models.PortfolioItem", b =>
                 {
                     b.HasOne("VidPixar.Api.Models.User", "User")
@@ -288,6 +335,8 @@ namespace vidpixar.api.Migrations
 
             modelBuilder.Entity("VidPixar.Api.Models.Post", b =>
                 {
+                    b.Navigation("Comments");
+
                     b.Navigation("Likes");
                 });
 

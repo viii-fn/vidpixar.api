@@ -4,6 +4,7 @@ using VidPixar.Api.Data;
 using VidPixar.Api.DTOs;
 using VidPixar.Api.Models;
 using VidPixar.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace VidPixar.Api.Controllers;
 
@@ -142,5 +143,31 @@ public class AuthController : ControllerBase
             DisplayName = user.DisplayName,
             Role = user.Role
         });
+    }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordDto dto)
+    {
+        var userIdClaim = User.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)
+                           ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+        if (userIdClaim == null) return Unauthorized();
+
+        var user = await _context.Users.FindAsync(Guid.Parse(userIdClaim.Value));
+        if (user == null) return NotFound();
+
+        // Must prove they know the CURRENT password before setting a new one —
+        // otherwise anyone who steals a still-valid token (which lasts 7 days)
+        // could lock the real owner out permanently.
+        bool currentValid = BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash);
+        if (!currentValid) return BadRequest(new { message = "Current password is incorrect." });
+
+        if (dto.NewPassword.Length < 6)
+            return BadRequest(new { message = "New password must be at least 6 characters." });
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Password updated." });
     }
 }

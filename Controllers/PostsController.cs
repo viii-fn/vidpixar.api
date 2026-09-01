@@ -78,7 +78,7 @@ public class PostsController : ControllerBase
                 CreatedAt = p.CreatedAt,
                 LikeCount = p.Likes.Count,
                 LikedByMe = userId != null && p.Likes.Any(l => l.UserId == userId),
-                CommentCount = p.Comments.Count
+                CommentCount = 0
             })
             .ToListAsync();
 

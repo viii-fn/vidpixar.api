@@ -50,7 +50,8 @@ public class PostsController : ControllerBase
             VideoLink = post.VideoLink,
             CreatedAt = post.CreatedAt,
             LikeCount = 0,
-            LikedByMe = false
+            LikedByMe = false,
+            CommentCount = 0
         });
     }
 

@@ -57,5 +57,11 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(v => v.ViewerUserId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // A user can only like a given post once — this is what makes "like"
+        // idempotent rather than stacking duplicate likes per click.
+        modelBuilder.Entity<PostLike>()
+            .HasIndex(l => new { l.PostId, l.UserId })
+            .IsUnique();
     }
 }

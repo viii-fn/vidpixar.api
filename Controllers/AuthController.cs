@@ -4,6 +4,7 @@ using VidPixar.Api.Data;
 using VidPixar.Api.DTOs;
 using VidPixar.Api.Models;
 using VidPixar.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace VidPixar.Api.Controllers;
 

@@ -77,7 +77,8 @@ public class PostsController : ControllerBase
                 VideoLink = p.VideoLink,
                 CreatedAt = p.CreatedAt,
                 LikeCount = p.Likes.Count,
-                LikedByMe = userId != null && p.Likes.Any(l => l.UserId == userId)
+                LikedByMe = userId != null && p.Likes.Any(l => l.UserId == userId),
+                CommentCount = p.Comments.Count
             })
             .ToListAsync();
 

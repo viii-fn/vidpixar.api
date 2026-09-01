@@ -64,5 +64,19 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<PostLike>()
             .HasIndex(l => new { l.PostId, l.UserId })
             .IsUnique();
+
+        // User → Comments
+        modelBuilder.Entity<Comment>()
+            .HasOne(c => c.User)
+            .WithMany()
+            .HasForeignKey(c => c.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Post → Comments
+        modelBuilder.Entity<Comment>()
+            .HasOne(c => c.Post)
+            .WithMany(p => p.Comments)
+            .HasForeignKey(c => c.PostId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -44,20 +44,6 @@ public class ProfileController : ControllerBase
     {
         var userId = GetUserId();
 
-        if (string.IsNullOrWhiteSpace(dto.Username))
-            return BadRequest(new { message = "Username is required." });
-
-        var username = dto.Username.Trim();
-
-        if (username.Length < 3 || username.Length > 30)
-            return BadRequest(new { message = "Username must be between 3 and 30 characters." });
-
-        var usernameTaken = await _context.Users
-            .AnyAsync(u => u.Username == username && u.Id != userId);
-
-        if (usernameTaken)
-            return Conflict(new { message = "That username is already taken." });
-
         var user = await _context.Users
             .Include(u => u.Links)
             .Include(u => u.PortfolioItems)
@@ -65,8 +51,28 @@ public class ProfileController : ControllerBase
 
         if (user == null) return NotFound();
 
-        user.Username = username;
-        user.DisplayName = string.IsNullOrWhiteSpace(dto.DisplayName) ? user.DisplayName : dto.DisplayName.Trim(); // new
+        // Username is now OPTIONAL on every save — only touched if the
+        // caller actually sent one. This lets someone update just their
+        // bio or display name without being forced to set a username
+        // at the same time.
+        if (!string.IsNullOrWhiteSpace(dto.Username))
+        {
+            var username = dto.Username.Trim();
+
+            if (username.Length < 3 || username.Length > 30)
+                return BadRequest(new { message = "Username must be between 3 and 30 characters." });
+
+            var usernameTaken = await _context.Users
+                .AnyAsync(u => u.Username == username && u.Id != userId);
+
+            if (usernameTaken)
+                return Conflict(new { message = "That username is already taken." });
+
+            user.Username = username;
+        }
+        // If dto.Username was blank, user.Username is left exactly as it was.
+
+        user.DisplayName = string.IsNullOrWhiteSpace(dto.DisplayName) ? user.DisplayName : dto.DisplayName.Trim();
         user.Bio = dto.Bio?.Trim();
         user.ProfileImageUrl = dto.ProfileImageUrl?.Trim();
         user.ProfileUpdatedAt = DateTime.UtcNow;

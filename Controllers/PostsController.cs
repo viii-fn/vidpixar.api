@@ -26,7 +26,10 @@ public class PostsController : ControllerBase
         var userId = GetUserId();
 
         if (string.IsNullOrWhiteSpace(dto.Caption) && string.IsNullOrWhiteSpace(dto.VideoLink))
-            return BadRequest(new { message = "A post needs a caption or a video link." });
+                return BadRequest(new { message = "A post needs a caption or a video link." });
+
+        if (dto.Caption?.Trim().Length > 700)
+            return BadRequest(new { message = "Caption cannot exceed 700 characters." });
 
         var post = new Post
         {

@@ -68,7 +68,7 @@ public class AppDbContext : DbContext
         // User → Comments
         modelBuilder.Entity<Comment>()
             .HasOne(c => c.Post)
-            .WithMany()
+            .WithMany(p => p.Comments)     // tell EF this IS the Post.Comments collection
             .HasForeignKey(c => c.PostId)
             .OnDelete(DeleteBehavior.Cascade);
 
